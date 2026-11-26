@@ -1,6 +1,7 @@
 {
   "name": "redisthat-server",
   "private": true,
+  "author": "Yassine Aroua",
   "type": "module",
   "scripts": {
     "dev": "node --watch --env-file-if-exists=.env src/index.js",

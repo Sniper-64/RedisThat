@@ -2,7 +2,7 @@
 
 A web app for learning how Redis works internally. You type Redis commands in a terminal, they run on a real Redis server, and the right side of the screen animates what Redis did with each one: how the command was split into arguments, how it was encoded in RESP, which hash slot the key maps to, what changed in memory, whether a replica received it, and what came back.
 
-I built it for a Big Data course presentation on Redis. The Learn tab follows the slides of that presentation.
+Made by Yassine Aroua for a Big Data course presentation on Redis. The Learn tab follows the slides of that presentation.
 
 ## Running it
 
@@ -93,5 +93,7 @@ client/src/components/   pages and panels
 ```
 
 ## Credits
+
+Written by Yassine Aroua.
 
 Icons from Font Awesome Free (CC BY 4.0 icons, MIT code). Fonts are Inter and JetBrains Mono (SIL Open Font License). The Redis logo is a trademark of Redis Ltd. and is used here for a school project.

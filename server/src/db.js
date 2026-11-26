@@ -24,7 +24,13 @@ export const inspectRedis = new Redis(config.redisUrl, opts(PLAY_DB, 'inspect'))
 export const subRedis = new Redis(config.redisUrl, opts(PLAY_DB, 'sub'));
 export const replicaRedis = config.replicaUrl ? new Redis(config.replicaUrl, opts(PLAY_DB, 'replica')) : null;
 for (const r of [authRedis, execRedis, inspectRedis, subRedis, replicaRedis].filter(Boolean)) {
-  r.on('error', (e) => console.error(`[redis ${r.options.connectionName}]`, e.message));
+  // Log once per outage instead of on every reconnect attempt.
+  let down = false;
+  r.on('error', (e) => {
+    if (!down) console.error(`[redis ${r.options.connectionName}] ${e.message}. Is Redis running at ${r.options.host}:${r.options.port}? Retrying in the background.`);
+    down = true;
+  });
+  r.on('ready', () => { if (down) console.log(`[redis ${r.options.connectionName}] reconnected`); down = false; });
 }
 
 const userSchema = new mongoose.Schema({

@@ -1,8 +1,12 @@
 {
   "name": "redisthat",
   "private": true,
+  "author": "Yassine Aroua",
   "type": "module",
-  "workspaces": ["server", "client"],
+  "workspaces": [
+    "server",
+    "client"
+  ],
   "scripts": {
     "dev": "concurrently -n api,web -c red,cyan \"npm run dev -w server\" \"npm run dev -w client\"",
     "build": "npm run build -w client",

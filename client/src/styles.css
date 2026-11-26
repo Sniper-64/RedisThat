@@ -448,3 +448,7 @@ h1, h2, h3, h4, h5, .stage-title, .learn h2 { font-family: var(--font-display); 
 
 .htable { grid-template-columns: auto minmax(0, 1fr); }
 .htable > div { overflow-wrap: anywhere; min-width: 0; }
+
+/* author credit on the login card */
+.credit { margin: var(--space-4) 0 0; text-align: center; font-size: 13px; color: var(--subtle); }
+.credit b { color: var(--ink); font-weight: 600; }

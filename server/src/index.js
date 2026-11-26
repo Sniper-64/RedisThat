@@ -10,6 +10,13 @@ import { trace, checkCommand, parseInfo, warningsFor } from './trace.js';
 const app = express();
 app.use(express.json({ limit: '16kb' }));
 
+// Every route except the demo-account list needs Redis; say so plainly instead of hanging.
+const redisUp = () => authRedis.status === 'ready';
+app.use('/api', (req, res, next) => {
+  if (redisUp() || req.path === '/auth/demo-users') return next();
+  res.status(503).json({ error: `Redis is not running (${config.redisUrl}). Start it, for example with "docker compose up -d", then try again.` });
+});
+
 // ---------- auth ----------
 const profileOf = (u) => ({
   id: String(u._id), username: u.username, displayName: u.displayName,
@@ -349,9 +356,10 @@ app.use((err, _req, res, _next) => {
   res.status(500).json({ error: err.message || 'Server error' });
 });
 
+// Listen first so the page always gets a clear answer, even while a database is down.
+app.listen(config.port, () => console.log(`RedisThat API on http://localhost:${config.port}`));
 await connectMongo();
 await seedUsers();
-await loadConfig();
 // Expiry events power the eviction animation and live logout. CONFIG SET is lost when Redis
 // restarts without that setting in redis.conf, so re-apply it on every (re)connect.
 async function enableExpiryEvents() {
@@ -361,9 +369,18 @@ async function enableExpiryEvents() {
   await authRedis.call('CONFIG', 'SET', 'notify-keyspace-events', merged);
   serverConfig['notify-keyspace-events'] = merged;
 }
-await enableExpiryEvents().catch((e) => console.warn('keyspace notifications unavailable:', e.message));
-authRedis.on('ready', () => enableExpiryEvents().catch((e) => console.warn('keyspace notifications unavailable:', e.message)));
-await subRedis.subscribe(`__keyevent@${PLAY_DB}__:expired`, `__keyevent@${AUTH_DB}__:expired`);
-await startMonitor().catch((e) => console.warn('MONITOR unavailable:', e.message));
-setInterval(() => pollStatus().catch((e) => console.error('[status]', e.message)), 2000);
-app.listen(config.port, () => console.log(`RedisThat API on http://localhost:${config.port}`));
+// Redis setup runs once Redis is reachable (now, or later if it was started after the API).
+let redisSetupDone = false;
+async function setupRedis() {
+  if (redisSetupDone) return enableExpiryEvents().catch((e) => console.warn('keyspace notifications unavailable:', e.message));
+  redisSetupDone = true;
+  await loadConfig();
+  await enableExpiryEvents().catch((e) => console.warn('keyspace notifications unavailable:', e.message));
+  await subRedis.subscribe(`__keyevent@${PLAY_DB}__:expired`, `__keyevent@${AUTH_DB}__:expired`);
+  await startMonitor().catch((e) => console.warn('MONITOR unavailable:', e.message));
+  console.log(`Redis connected at ${config.redisUrl}`);
+}
+const runSetup = () => setupRedis().catch((e) => { redisSetupDone = false; console.error('Redis setup failed:', e.message); });
+authRedis.on('ready', runSetup);
+if (authRedis.status === 'ready') runSetup();
+setInterval(() => redisUp() && pollStatus().catch((e) => console.error('[status]', e.message)), 2000);

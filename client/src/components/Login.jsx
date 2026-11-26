@@ -60,6 +60,7 @@ export default function Login({ onAuth, notice }) {
             ))}
           </div>
         )}
+        <p className="credit">Built by <b>Yassine Aroua</b></p>
       </motion.form>
     </div>
   );

@@ -1,6 +1,7 @@
 {
   "name": "redisthat-client",
   "private": true,
+  "author": "Yassine Aroua",
   "type": "module",
   "scripts": {
     "dev": "vite",

@@ -434,6 +434,7 @@ export default function Learn({ onTry, onProfileChange }) {
         <li>J. L. Carlson, Redis in Action, Manning, 2013</li>
       </ol>
       <div className="card" style={{ marginTop: 14 }}><h4>Explore the code</h4><p className="muted">This repository is the companion: shared/redislib.js (CRC16, RESP, tokenizer), server/src/trace.js (real Redis tracing), client/src/anim (command → animation mapper). Useful for your future PFE (final-year project).</p></div>
+      <div className="card" style={{ marginTop: 14 }}><h4>Author</h4><p className="muted" style={{ margin: 0 }}>RedisThat was designed and built by <b style={{ color: 'var(--ink)' }}>Yassine Aroua</b> for a Big Data course presentation on Redis.</p></div>
       <div className="banner ok" style={{ marginTop: 20 }}><b>Thank you · Questions?</b> Redis: the in-memory key-value database for Big Data.</div>
     </>),
   };
