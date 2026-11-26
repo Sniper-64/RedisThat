@@ -1,93 +1,148 @@
-# RedisThat
+<p align="center">
+  <img src="client/public/redis-logo.png" width="90" alt="Redis logo" />
+</p>
 
-An interactive tool that shows how Redis works inside. Log in, type real Redis commands in the terminal on the left, and the canvas on the right animates each command's full path:
+<h1 align="center">RedisThat</h1>
 
-**raw text → tokens → RESP bytes → command table / event loop → CRC16 hash slot → data structure in RAM → replica (WAIT) → RESP reply → terminal**
+<p align="center"><b>See Redis think.</b><br/>
+Type a real Redis command and watch what happens inside, step by step.</p>
 
-Everything is driven by a **real Redis server**. The backend traces each command: `COMMAND INFO` (flags, ACL categories), `COMMAND GETKEYS`, before/after snapshots (`TYPE`, `PTTL`, `OBJECT ENCODING`, `OBJECT IDLETIME`, `MEMORY USAGE`, contents), the reply, server-side latency, and `WAIT` acknowledgements from replicas. It also streams the real `MONITOR` feed, keyspace expiry notifications and `INFO` into the UI.
+---
 
-## Features
+## What is this?
 
-- **Login is the first lesson.** Accounts live in MongoDB; on login the app runs and animates `SET session:<token> <userId> EX 3600`, `HSET user:<id> …` (profile cached as a hash), `EXPIRE`, `TTL`. The session TTL ticks down in the header. When Redis expires the key you are logged out, live.
-- **Sign up** and **seeded demo accounts**: `demo / demo123`, `alice / alice123`, `bob / bob123` (created on server start if missing; also `npm run seed`).
-- **Terminal**: redis-cli style output (INFO prints as readable lines), history (Up/Down), resizable panes (drag the bars between terminal, canvas, command area and bottom panels), clickable examples (including all 12 CRUD commands from the course), `;` to pipeline commands, `MULTI`/`EXEC`/`DISCARD`, `SUBSCRIBE` with messages pushed live, “smart quotes” pasted from slides accepted.
-- **Command → animation mapper** (`client/src/anim/mapper.js`): every command gets Tokenize → RESP → Event loop → Hash slot → memory stage → Replicate → Reply. The memory stage is chosen from the real command table plus overrides:
-  - writes (SET, HSET, LPUSH/RPUSH, SADD, ZADD, XADD, PFADD, SETBIT…) show the structure before/after with new items dropping in (list nodes at head/tail, set members falling into the bag, sorted-set members sliding into the score ladder);
-  - reads (GET, HGET, LRANGE, SMEMBERS, ZRANGE…) highlight the entries extracted into the reply buffer;
-  - INCR family: read → modify → write, shown atomically; DEL/UNLINK: key removed from its bucket (UNLINK → lazyfree);
-  - EXPIRE/TTL/PERSIST: countdown ring; expired keys flash and vanish in the Keyspace panel (real `__keyevent@1__:expired` notifications);
-  - KEYS vs SCAN, PUBLISH/SUBSCRIBE, encoding conversions (listpack → hashtable, intset → listpack…) with the server's real thresholds.
-- **Panels**: Keyspace (keys grouped by the cluster master that would own their slot, live TTLs), MONITOR & pub/sub feed, Server (memory, eviction policy, RDB/AOF persistence, replication offsets, hit ratio).
-- **Learn tab** (sections 01–16): one section per slide of the course (overview, types, history, use cases, Redis + MongoDB, keys/TTL/maxmemory, distribution, replication/Sentinel/Cluster/persistence, failures & attacks, installation, CRUD, strengths/limits, live demo, references). It includes simulations (latency race, cache-aside, LRU / volatile-ttl / noeviction eviction, CRC16 slot calculator with hash tags, event loop + pipelining, replication + Sentinel failover with data loss and WAIT, RDB/AOF crash recovery, server hardening), and every example has a play button that runs it in the live terminal.
-- **MongoDB + Redis, live** (Learn 06): real cache-aside on your own profile. Read (HIT, or MISS → MongoDB → refill), evict with `DEL`, expire in 10 s, and update your name (MongoDB write, then Redis invalidation), with per-step timings for each store.
-- **Attack lab** (Learn 11): eight real attacks against the running app (no credentials, forged session, FLUSHALL/CONFIG/SHUTDOWN, reading other sessions, protocol injection, denial of service, memory exhaustion, request flooding), each showing the server's actual answer and the countermeasure.
-- **Rate limiting with Redis**: 120 commands/minute per user via `INCR ratelimit:<user>:<minute>` + `EXPIRE 60` (shown in the header).
-- **Sandbox safety**: sessions live in DB 0, the shared playground in DB 1, so terminal users can never read session tokens. Dangerous, blocking or memory-exhausting commands (`FLUSHALL`, `CONFIG SET`, `DEBUG`, `SELECT`, `EVAL`, `BLPOP`, `SETRANGE`/`SETBIT` with huge offsets…) are rejected with an explanation, which doubles as the "dangerous commands disabled" lesson.
+Redis is fast, but everything it does is invisible. RedisThat makes it visible.
 
-## Requirements
+You get a **real Redis terminal** on the left. Every command you type plays an **animation** on the right that follows it all the way through Redis:
 
-- Node.js 22.9+ (tested on 24)
-- Redis 7+ (Redis 8 recommended; JSON commands need Redis 8). The server user must be allowed `CONFIG SET notify-keyspace-events` and `MONITOR` (true for a default local install).
-- MongoDB 6+
+```
+your text → tokens → RESP bytes → event loop → hash slot → memory → replica → reply
+```
 
-### Option A: Docker (Redis 8 + replica + MongoDB)
+Nothing is faked: every command runs on a real Redis server, and the animations are built from what Redis actually reports back.
+
+## Quick start
+
+You need **Node.js 22.9+**, **Redis 7+** (8 recommended) and **MongoDB**.
+
+**1. Start Redis and MongoDB.** The easiest way is Docker:
 
 ```bash
 docker compose up -d
 ```
 
-This starts a replica on port 6380, which the API uses by default for the live replication step.
-
-### Option B: local installs
-
-- Redis on Linux/macOS: `sudo apt install redis-server` / `brew install redis`.
-- Redis on Windows: use Docker or WSL, or Memurai (a Redis-compatible server): `winget install Memurai.MemuraiDeveloper`.
-- Optional replica on the same machine: `redis-server --port 6380 --replicaof 127.0.0.1 6379` (Memurai: `memurai --port 6380 --replicaof 127.0.0.1 6379`).
-- MongoDB Community Server, running on 27017.
-
-Check: `redis-cli ping` → `PONG`.
-
-## Setup
+**2. Install and run:**
 
 ```bash
-npm install                       # installs server + client (npm workspaces)
-cp server/.env.example server/.env   # optional, defaults work for localhost
-npm run dev                       # API on :4000, web on http://localhost:5173
+npm install
+npm run dev
 ```
 
-Open http://localhost:5173 and click a demo account.
+**3. Open http://localhost:5173** and click a demo account. That's it.
 
-Production: `npm run build && npm start` serves the built client from the API on http://localhost:4000.
+| Username | Password |
+|---|---|
+| `demo` | `demo123` |
+| `alice` | `alice123` |
+| `bob` | `bob123` |
 
-### Environment variables (`server/.env`)
+> No Docker? See [Installing without Docker](#installing-without-docker) below.
 
-| Variable | Default | Meaning |
+## What you can do
+
+### 🔐 Learn from your own login
+Logging in is the first lesson. You watch the app check your account in MongoDB, then create your session in Redis with a 1-hour timer. The timer counts down in the top bar, and when Redis deletes the key, you're logged out.
+
+### ⌨️ Type real commands
+A redis-cli style terminal with history, clickable examples, pipelines (`SET a 1; GET a`), transactions (`MULTI` / `EXEC`) and live pub/sub messages. Drag the bars to resize any panel.
+
+### 🎬 Watch every command animate
+Each command gets its own story:
+- **Writes** (`SET`, `HSET`, `LPUSH`, `SADD`, `ZADD`…): new items drop into the structure.
+- **Reads** (`GET`, `LRANGE`, `SMEMBERS`…): the matching data lights up and flies back.
+- **`INCR`**: read → +1 → write, shown as one atomic step.
+- **`EXPIRE` / `TTL`**: a countdown ring; the key vanishes at zero.
+- **`DEL` / `UNLINK`**: the key is removed from memory.
+
+Pause, step back and forth, or change the speed at any time.
+
+### 📚 Follow the course
+The **Learn** tab has 16 short sections covering data types, use cases, TTLs, memory limits, clustering, replication, persistence and security. Small simulations explain each one, and every example has a play button that runs it in the live terminal.
+
+### 🍃 See MongoDB and Redis work together
+A live demo on your own profile: read it from the Redis cache (fast), clear the cache and read again (it falls back to MongoDB, then refills Redis), or change your name and watch the cache get invalidated. Every step shows how long it took.
+
+### 🛡️ Try to break it
+The **Attack lab** launches eight real attacks against the app, from forged sessions and `FLUSHALL` to protocol injection, memory exhaustion and request flooding. Each one shows how the server responded and what protects it.
+
+## Installing without Docker
+
+- **Redis**
+  - Linux: `sudo apt install redis-server`
+  - macOS: `brew install redis`
+  - Windows: use WSL, or [Memurai](https://www.memurai.com/) (`winget install Memurai.MemuraiDeveloper`)
+- **MongoDB:** install [MongoDB Community Server](https://www.mongodb.com/try/download/community) and keep it running on port 27017.
+- **Replica (optional):** the replication step uses a second Redis on port 6380:
+  ```bash
+  redis-server --port 6380 --replicaof 127.0.0.1 6379
+  ```
+  No replica? Create `server/.env` with `REDIS_REPLICA_URL=` (empty).
+
+Check Redis is up with `redis-cli ping`. It should answer `PONG`.
+
+## Settings
+
+Copy `server/.env.example` to `server/.env` to change anything. The defaults work on a normal local setup.
+
+| Variable | Default | What it does |
 |---|---|---|
 | `PORT` | `4000` | API port |
-| `MONGO_URL` | `mongodb://127.0.0.1:27017/redisthat` | MongoDB for user accounts |
-| `REDIS_URL` | `redis://127.0.0.1:6379` | Redis master (DB 0 = sessions, DB 1 = playground) |
-| `REDIS_REPLICA_URL` | `redis://127.0.0.1:6380` | Replica of `REDIS_URL` for the Replicate step. Set it empty (`REDIS_REPLICA_URL=`) if you run without a replica |
-| `SESSION_TTL` | `3600` | Session TTL in seconds |
-| `RATE_LIMIT_PER_MIN` | `120` | Terminal commands per user per minute |
+| `MONGO_URL` | `mongodb://127.0.0.1:27017/redisthat` | Where user accounts are stored |
+| `REDIS_URL` | `redis://127.0.0.1:6379` | The main Redis server |
+| `REDIS_REPLICA_URL` | `redis://127.0.0.1:6380` | Replica for the replication step (empty = none) |
+| `SESSION_TTL` | `3600` | How long a login lasts, in seconds |
+| `RATE_LIMIT_PER_MIN` | `120` | Commands each user may run per minute |
 
-## Project layout
+## Useful commands
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Start the app in development mode (http://localhost:5173) |
+| `npm run build` then `npm start` | Run the production version (http://localhost:4000) |
+| `npm test` | Run the tests |
+| `npm run seed` | Recreate the demo accounts |
+
+<details>
+<summary><b>How it works under the hood</b></summary>
+
+<br/>
+
+**Architecture.** The React page talks to a Node.js (Express) API. The API is the only thing that talks to the databases:
+- **MongoDB** stores user accounts durably, on disk.
+- **Redis DB 0** holds sessions, cached profiles and rate-limit counters.
+- **Redis DB 1** is the shared playground the terminal uses. Keeping the two apart means nobody can read another user's session from the terminal.
+
+**Tracing a command.** For every command, the API asks Redis about it (`COMMAND INFO`, `COMMAND GETKEYS`) and snapshots the keys before and after (`TYPE`, `PTTL`, `OBJECT ENCODING`, `MEMORY USAGE`, contents). It then times the call and, after a write, runs `WAIT` to get the replicas' acknowledgements. The browser turns that record into the animation.
+
+**Live updates.** The real `MONITOR` feed, key-expiry notifications, pub/sub messages and `INFO` stats are streamed to the page with Server-Sent Events.
+
+**Safety.** Commands that could wipe, freeze or flood the shared server (`FLUSHALL`, `CONFIG SET`, `DEBUG`, `EVAL`, `BLPOP`, `SETRANGE` with a huge offset…) are refused with an explanation, which doubles as a security lesson. Each user is also rate-limited with Redis itself (`INCR` + `EXPIRE`).
+
+**Project layout**
 
 ```
-shared/redislib.js        tokenizer, RESP encoder, CRC16 hash slot, redis-cli formatter (+ tests)
-server/src/db.js          Redis connections, Mongo user model, password hashing, seeding
-server/src/trace.js       sandbox rules + real-Redis tracing (snapshots, command table, WAIT)
-server/src/index.js       auth/session routes, /api/exec, keyspace, SSE (MONITOR, expiry, pub/sub, INFO)
-client/src/anim/          mapper.js (command → stages), stages.jsx (visuals), Player.jsx
-client/src/components/    Login, SessionViz, Lab, Terminal, Panels, Learn, MongoRedisLive, AttackLab, Splitter
-client/src/icons.js       Font Awesome icons used by the UI
+shared/redislib.js       tokenizer, RESP encoder, CRC16 hash slot, reply formatter (+ tests)
+server/src/index.js      routes: login, sessions, /api/exec, live events, cache demo
+server/src/trace.js      sandbox rules and command tracing
+server/src/db.js         Redis + MongoDB connections, user model, demo accounts
+client/src/anim/         command → animation mapper, stage visuals, player
+client/src/components/   login, lab, terminal, panels, Learn, cache demo, attack lab
 ```
+
+</details>
 
 ## Credits
 
-Icons: [Font Awesome Free](https://fontawesome.com) (CC BY 4.0 icons, MIT code). Fonts: Inter and JetBrains Mono (SIL OFL), bundled via Fontsource. The Redis logo is a trademark of Redis Ltd., used here for an educational project.
-
-## Tests
-
-```bash
-npm test    # CRC16 reference vector, hash tags, tokenizer, RESP + formatter
-```
+- Icons: [Font Awesome Free](https://fontawesome.com) (CC BY 4.0 icons, MIT code)
+- Fonts: Inter and JetBrains Mono (SIL Open Font License), via Fontsource
+- The Redis logo is a trademark of Redis Ltd., used here for an educational project.
