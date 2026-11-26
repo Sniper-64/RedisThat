@@ -1,0 +1,14 @@
+# Redis 8 master + replica + MongoDB for local development.
+services:
+  redis:
+    image: redis:8
+    ports: ["6379:6379"]
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec"]
+  redis-replica:
+    image: redis:8
+    ports: ["6380:6379"]
+    command: ["redis-server", "--replicaof", "redis", "6379"]
+    depends_on: [redis]
+  mongo:
+    image: mongo:7
+    ports: ["27017:27017"]
