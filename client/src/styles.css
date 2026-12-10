@@ -452,3 +452,19 @@ h1, h2, h3, h4, h5, .stage-title, .learn h2 { font-family: var(--font-display); 
 /* author credit on the login card */
 .credit { margin: var(--space-4) 0 0; text-align: center; font-size: 13px; color: var(--subtle); }
 .credit b { color: var(--ink); font-weight: 600; }
+
+/* ---------- phones: stack terminal above the canvas, Learn menu above the lesson ---------- */
+@media (max-width: 760px) {
+  .lab { grid-template-columns: 1fr !important; grid-template-rows: 62vh 95vh; overflow-y: auto; }
+  .lab > .splitter-x { display: none; }
+  .canvas-body { padding: var(--space-4); }
+  .stage-title { font-size: 22px; }
+  .learn { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
+  .learn nav { max-height: 28vh; border-right: 0; border-bottom: var(--hairline) solid var(--line); }
+  .learn main { padding: var(--space-6) var(--space-4) 60px; }
+  .learn h2 { font-size: 32px; }
+  .session-main { grid-template-rows: auto minmax(0, 1fr); }
+  .steps { max-height: 24vh; }
+  .topbar { padding: var(--space-2) var(--space-3); }
+  .attacks, .mr-stores { grid-template-columns: 1fr; }
+}
